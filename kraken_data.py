@@ -1,5 +1,5 @@
 """Read only the daily (1440) CSVs out of Kraken's bulk OHLCVT zips via HTTP range requests (disk is full; zips are ~10 GB)."""
-import io, zipfile, sys, requests, polars as pl
+import io, os, zipfile, sys, requests, polars as pl
 B = "https://assets.kraken.com/marketing/institutions/"
 PARTS = [(f"{B}Kraken_OHLCVT_Full.zip.part0{i}", s) for i, s in enumerate([2097152000] * 4 + [1157945626])]
 
@@ -54,5 +54,6 @@ if __name__ == "__main__":
     except Exception as e:
         print("Q3 failed", repr(e)[:100], file=sys.stderr)
     full = full.with_columns(pl.from_epoch("ts").alias("date")).drop("ts")
+    os.makedirs("data", exist_ok=True)
     full.write_parquet("data/kraken_daily_usd.parquet")
     print("saved", full.shape, full["pair"].n_unique(), full["date"].min(), full["date"].max())
